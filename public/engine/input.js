@@ -1,16 +1,27 @@
-import { config } from "../game/config.js";
+import { config } from "./settings.js";
 
 const KEYS = {
+  KeyQ: "turnLeft", KeyE: "turnRight",
   KeyW: "up", ArrowUp: "up", KeyS: "down", ArrowDown: "down",
   KeyA: "left", ArrowLeft: "left", KeyD: "right", ArrowRight: "right",
 };
 
 // input.move: x (right) and y (forward) from -1 to 1. input.yaw / input.pitch: camera orbit.
 // input.takeJump() is true once per jump press; input.jumpHeld stays true while it is held.
+// Q and E (or dragging) turn the view, except in the fixed top-down camera.
 export function createInput(canvas) {
+  const { mode, angle } = config.camera;
+  const first = mode === "first", fixed = mode === "top";
+  const startPitch = (angle * Math.PI) / 180;
   const input = {
-    move: { x: 0, y: 0 }, yaw: 0, pitch: 0.36, jumpHeld: false,
-    takeJump, onPause: () => {}, onMute: () => {},
+    move: { x: 0, y: 0 }, yaw: 0, pitch: startPitch, jumpHeld: false,
+    takeJump, onPause: () => {}, onMute: () => {}, onUnlock: () => {},
+    resetView() { input.yaw = 0; input.pitch = startPitch; },
+  };
+  const look = (dx, dy) => {
+    if (fixed) return;
+    input.yaw -= dx * config.orbitSpeed;
+    input.pitch = Math.max(first ? -1.2 : 0.05, Math.min(1.2, input.pitch + dy * config.orbitSpeed));
   };
   const down = new Set();
   let jumpQueued = false;
@@ -42,17 +53,21 @@ export function createInput(canvas) {
 
   // Drag on the canvas to orbit the camera (mouse, pen or finger).
   let drag = null;
+  // In first person a mouse click captures the pointer, so moving the mouse looks around.
+  const locked = () => document.pointerLockElement === canvas;
   canvas.addEventListener("pointerdown", (e) => {
     drag = { id: e.pointerId, x: e.clientX, y: e.clientY };
     canvas.setPointerCapture(e.pointerId);
+    if (first && e.pointerType === "mouse" && !locked()) canvas.requestPointerLock?.()?.catch?.(() => {});
   });
   canvas.addEventListener("pointermove", (e) => {
+    if (locked()) return look(e.movementX, e.movementY);
     if (!drag || e.pointerId !== drag.id) return;
-    input.yaw -= (e.clientX - drag.x) * config.orbitSpeed;
-    input.pitch = Math.max(0.05, Math.min(1.2, input.pitch + (e.clientY - drag.y) * config.orbitSpeed));
+    look(e.clientX - drag.x, e.clientY - drag.y);
     drag.x = e.clientX;
     drag.y = e.clientY;
   });
+  document.addEventListener("pointerlockchange", () => { if (!locked()) input.onUnlock(); });
   const endDrag = (e) => { if (drag && e.pointerId === drag.id) drag = null; };
   canvas.addEventListener("pointerup", endDrag);
   canvas.addEventListener("pointercancel", endDrag);
@@ -95,7 +110,8 @@ export function createInput(canvas) {
   jumpBtn.addEventListener("pointercancel", () => pressJump(false));
 
   // Call once per frame to merge keyboard and stick into input.move.
-  input.update = () => {
+  input.update = (dt = 0) => {
+    if (!fixed) input.yaw += ((down.has("turnLeft") ? 1 : 0) - (down.has("turnRight") ? 1 : 0)) * config.turnKeys * dt;
     const kx = (down.has("right") ? 1 : 0) - (down.has("left") ? 1 : 0);
     const ky = (down.has("up") ? 1 : 0) - (down.has("down") ? 1 : 0);
     let x = kx + stick.x;

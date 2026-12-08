@@ -1,5 +1,5 @@
 import * as THREE from "three";
-import { config } from "../game/config.js";
+import { config } from "./settings.js";
 import { col, glow } from "./look.js";
 
 // A pool of bright low-poly specks drawn in one call. burst() makes dust, sparkles and pops.

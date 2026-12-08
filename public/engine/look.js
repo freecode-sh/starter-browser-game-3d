@@ -2,11 +2,44 @@
 // Build new things with these helpers and they match the rest of the scene.
 import * as THREE from "three";
 import { RoundedBoxGeometry } from "three/addons/geometries/RoundedBoxGeometry.js";
-import { config } from "../game/config.js";
+import { config } from "./settings.js";
 
 export const col = (value) => new THREE.Color(value);
 // Lighter (positive) or darker (negative) version of a colour.
 export const shade = (value, amount) => col(value).offsetHSL(0, 0, amount);
+
+// Reads the active look from theme.css into the colours and numbers the 3D scene uses.
+// The look is chosen by `look` (and `lookDark`) in game/level.js, or ?look=name in the address.
+export function readPalette(level) {
+  const root = document.documentElement;
+  const dark = matchMedia("(prefers-color-scheme: dark)").matches;
+  root.dataset.look = new URLSearchParams(location.search).get("look") || (dark && level.lookDark) || level.look || "meadow";
+  const css = getComputedStyle(root);
+  const probe = document.body.appendChild(document.createElement("i"));
+  const read = (name) => {
+    probe.style.color = `var(--${name})`;
+    return col(getComputedStyle(probe).color);
+  };
+  const nums = (name) => css.getPropertyValue(`--${name}`).trim().split(/\s+/).map(Number);
+  const mix = (a, b, t) => a.clone().lerp(b, t);
+  const white = col("#fff");
+  const p = {};
+  for (const name of ["sky", "haze", "sun", "ground", "earth", "stone", "wood", "leaf", "accent", "player", "danger"]) p[name] = read(name);
+  probe.remove();
+
+  const [height, turn] = nums("sun-at").map((deg) => (deg * Math.PI) / 180);
+  const key = nums("light")[0];
+  config.bevel = nums("bevel")[0];
+  return {
+    ...p,
+    skyTop: p.sky, skyHorizon: p.haze, skyBottom: mix(p.sky, p.haze, 0.55),
+    sunDir: [Math.sin(turn) * Math.cos(height), Math.sin(height), Math.cos(turn) * Math.cos(height)],
+    keyLight: p.sun, fillSky: mix(p.haze, white, 0.3), fillGround: mix(p.ground, p.earth, 0.5), rimLight: mix(p.sky, white, 0.55),
+    light: [key, key * 0.8, 0.7],
+    fog: nums("fog"), stars: nums("stars")[0],
+    rock: shade(p.stone, -0.13), trunk: shade(p.earth, -0.2), cloud: mix(p.haze, white, 0.7), belly: mix(p.player, white, 0.85),
+  };
+}
 
 // Repeatable random numbers from 0 to 1, so scenery lands in the same place every load.
 export function seeded(seed = 1) {
@@ -109,7 +142,17 @@ export function createSky(scene, palette) {
   dome.frustumCulled = false;
   dome.renderOrder = -1;
   scene.add(dome);
-  scene.fog = new THREE.Fog(palette.skyHorizon, config.fogNear, config.fogFar);
+  scene.fog = new THREE.Fog(palette.skyHorizon, ...palette.fog);
+  if (palette.stars) {
+    const rand = seeded(11), points = [];
+    for (let i = 0; i < palette.stars; i++) {
+      const a = rand() * Math.PI * 2, y = rand() * 0.9 + 0.05, flat = Math.sqrt(1 - y * y);
+      points.push(Math.cos(a) * flat * 280, y * 280, Math.sin(a) * flat * 280);
+    }
+    const stars = new THREE.BufferGeometry().setAttribute("position", new THREE.Float32BufferAttribute(points, 3));
+    dome.add(new THREE.Points(stars, new THREE.PointsMaterial({ color: "#fff", size: 2, sizeAttenuation: false, fog: false })));
+    dome.children[0].frustumCulled = false;
+  }
   return { update: (camera) => dome.position.copy(camera.position) };
 }
 

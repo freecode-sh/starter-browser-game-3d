@@ -1,5 +1,5 @@
 import * as THREE from "three";
-import { config } from "../game/config.js";
+import { config } from "./settings.js";
 
 // Returns { renderer, scene, camera }, or null when WebGL is unavailable.
 export function createRenderer(canvas) {
@@ -18,7 +18,7 @@ export function createRenderer(canvas) {
   renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 
   const scene = new THREE.Scene();
-  const camera = new THREE.PerspectiveCamera(config.fov, 1, 0.1, 500);
+  const camera = new THREE.PerspectiveCamera(config.camera.fov, 1, 0.25, 500);
 
   function resize() {
     const w = window.innerWidth;
@@ -26,7 +26,7 @@ export function createRenderer(canvas) {
     renderer.setPixelRatio(Math.min(window.devicePixelRatio, config.maxPixelRatio));
     renderer.setSize(w, h, false);
     camera.aspect = w / h;
-    camera.fov = w < h ? config.fovPortrait : config.fov;
+    camera.fov = w < h ? Math.max(config.fovPortrait, config.camera.fov) : config.camera.fov;
     camera.updateProjectionMatrix();
   }
   window.addEventListener("resize", resize);

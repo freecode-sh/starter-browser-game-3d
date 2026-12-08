@@ -3,11 +3,12 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <title>Orb Run</title>
-  <meta name="description" content="A small 3D sky course: run, jump and collect every glowing orb.">
-  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Ccircle cx='8' cy='8' r='7' fill='%23ffb21f'/%3E%3C/svg%3E">
+  <!-- The title, every word on screen and the look come from game/level.js. This file stays as it is. -->
+  <title>Game</title>
+  <link rel="icon" href="data:,">
   <link rel="stylesheet" href="styles.css">
-  <!-- three.js, pinned to one version. The README explains keeping a local copy. -->
+  <link rel="stylesheet" href="theme.css">
+  <!-- three.js is included in vendor/, so the game needs no network access. -->
   <script type="importmap">
     { "imports": {
       "three": "./vendor/three.module.min.js",
@@ -17,72 +18,12 @@
 </head>
 <body>
   <canvas id="scene" aria-label="3D game view"></canvas>
+  <div id="ui"></div>
 
-  <div id="hud" hidden>
-    <div class="chip score" aria-live="polite" aria-atomic="true" aria-label="Orbs collected">
-      <span class="orb" aria-hidden="true"></span>
-      <span class="count"><b id="score">0</b><span class="of">/ <span id="total">0</span></span></span>
-    </div>
-    <div class="chip time" id="time" aria-label="Time">0:00.0</div>
-    <div class="hud-buttons">
-      <button class="icon" id="mute-btn" data-action="mute" type="button" aria-pressed="false" aria-label="Turn sound off">
-        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9.5h3.5L12 5.5v13l-4.5-4H4z"/><path class="waves" d="M15.5 9a4.5 4.5 0 0 1 0 6M18 6.5a8 8 0 0 1 0 11"/><path class="cross" d="m15.5 9.5 5 5m0-5-5 5"/></svg>
-      </button>
-      <button class="icon" id="pause-btn" data-action="pause" type="button" aria-label="Pause">
-        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8.5 6v12M15.5 6v12"/></svg>
-      </button>
-    </div>
-  </div>
-
-  <div id="touch" aria-hidden="true">
-    <div id="stick"><div id="knob"></div></div>
-    <button id="jump-btn" type="button" tabindex="-1">
-      <svg viewBox="0 0 24 24"><path d="M12 19V6m-6 6 6-6 6 6"/></svg>
-    </button>
-  </div>
-
-  <main id="screens" data-screen="start">
-    <section id="screen-start" class="panel">
-      <div class="orb big" aria-hidden="true"></div>
-      <p class="eyebrow">A tiny sky course</p>
-      <h1>Orb Run</h1>
-      <p class="lead">Hop across the floating islands and collect every glowing orb. Fall off and you are back at the start.</p>
-      <button class="primary" data-action="start" type="button">Play</button>
-      <dl class="controls">
-        <div class="for-keys"><dt><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd></dt><dd>Move</dd></div>
-        <div class="for-keys"><dt><kbd>Space</kbd></dt><dd>Jump</dd></div>
-        <div class="for-touch"><dt><kbd>Left stick</kbd></dt><dd>Move</dd></div>
-        <div class="for-touch"><dt><kbd>Right button</kbd></dt><dd>Jump</dd></div>
-        <div><dt><kbd>Drag</kbd></dt><dd>Look</dd></div>
-        <div class="for-keys"><dt><kbd>P</kbd> <kbd>M</kbd></dt><dd>Pause, mute</dd></div>
-      </dl>
-    </section>
-
-    <section id="screen-pause" class="panel" hidden>
-      <p class="eyebrow">Taking a breather</p>
-      <h2>Paused</h2>
-      <div class="actions">
-        <button class="primary" data-action="resume" type="button">Resume</button>
-        <button data-action="restart" type="button">Restart</button>
-      </div>
-    </section>
-
-    <section id="screen-win" class="panel" hidden>
-      <div class="orb big" aria-hidden="true"></div>
-      <p class="eyebrow">Course clear</p>
-      <h2>You got them all!</h2>
-      <p class="result" id="win-time">0:00.0</p>
-      <div class="actions">
-        <button class="primary" data-action="restart" type="button">Play again</button>
-      </div>
-    </section>
-  </main>
-
-  <!-- Shown instead of the game when WebGL or three.js is not available -->
+  <!-- Shown instead of the game when WebGL is not available -->
   <div id="fallback" class="panel">
-    <div class="orb big" aria-hidden="true"></div>
     <h2>3D could not start</h2>
-    <p class="lead">This game needs WebGL and an internet connection to load its 3D engine. Try a recent browser with hardware acceleration on, then reload.</p>
+    <p class="lead">This game needs WebGL. Try a recent browser with hardware acceleration turned on, then reload.</p>
     <div class="actions"><button class="primary" type="button" onclick="location.reload()">Reload</button></div>
   </div>
 

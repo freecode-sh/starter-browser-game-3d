@@ -1,8 +1,8 @@
-import { config } from "../game/config.js";
+import { config } from "./settings.js";
 
 // Synthesised sound effects, no audio files. play("jump"), play("pickup", 3), toggle() mutes.
-export function createAudio() {
-  const key = `${config.storageKey}-muted`;
+export function createAudio(storageKey = "game") {
+  const key = `${storageKey}-muted`;
   let ctx, out, hiss;
   let muted = false;
   try { muted = localStorage.getItem(key) === "1"; } catch { /* storage blocked: stay unmuted */ }
@@ -68,6 +68,10 @@ export function createAudio() {
     },
     win: () => [0, 4, 7, 12, 16].forEach((s, i) => tone(note(s), note(s), 0.34, { type: "triangle", gain: 0.17, delay: i * 0.1 })),
     fall: () => tone(440, 110, 0.45, { type: "triangle", gain: 0.14 }),
+    bounce: () => tone(220, 880, 0.22, { type: "triangle", gain: 0.17 }),
+    hit: () => { thud(0.12, 0.3, 900); tone(300, 140, 0.16, { type: "square", gain: 0.07 }); },
+    checkpoint: () => [7, 12].forEach((s, i) => tone(note(s), note(s), 0.22, { type: "triangle", gain: 0.16, delay: i * 0.09 })),
+    lose: () => [7, 4, 0, -5].forEach((s, i) => tone(note(s), note(s), 0.3, { type: "triangle", gain: 0.15, delay: i * 0.14 })),
     click: () => tone(660, 880, 0.06, { gain: 0.1 }),
   };
 
