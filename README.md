@@ -6,7 +6,7 @@ A stylised 3D browser game skeleton using three.js: run and jump around a floati
 
 `npx wrangler dev`
 
-three.js (pinned 0.170.0) loads from jsDelivr through the import map in `public/index.html`, so the page needs internet. To vendor it instead, download `three.module.js` and `examples/jsm/` into `public/vendor/three/` and point the two import map entries there.
+three.js 0.170.0 is included in `public/vendor/` (MIT, see `three.LICENSE`) and loaded through the import map in `public/index.html`, so the game runs with no network access. Only two add-ons are included; to use another, copy it from the same three.js version's `examples/jsm/` into `public/vendor/addons/`.
 
 ## Where to change things
 
