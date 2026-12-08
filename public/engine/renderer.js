@@ -5,17 +5,20 @@ import { config } from "../game/config.js";
 export function createRenderer(canvas) {
   let renderer;
   try {
+    if (!document.createElement("canvas").getContext("webgl2")) return null;
     renderer = new THREE.WebGLRenderer({ canvas, antialias: true });
   } catch {
     return null;
   }
+  // Colours are authored in sRGB; tone mapping keeps bright areas soft instead of clipping.
+  renderer.outputColorSpace = THREE.SRGBColorSpace;
+  renderer.toneMapping = THREE.NeutralToneMapping;
+  renderer.toneMappingExposure = config.exposure;
   renderer.shadowMap.enabled = true;
   renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 
   const scene = new THREE.Scene();
-  scene.background = new THREE.Color(config.sky);
-  scene.fog = new THREE.Fog(config.sky, config.fogNear, config.fogFar);
-  const camera = new THREE.PerspectiveCamera(60, 1, 0.1, 200);
+  const camera = new THREE.PerspectiveCamera(config.fov, 1, 0.1, 500);
 
   function resize() {
     const w = window.innerWidth;
@@ -23,6 +26,7 @@ export function createRenderer(canvas) {
     renderer.setPixelRatio(Math.min(window.devicePixelRatio, config.maxPixelRatio));
     renderer.setSize(w, h, false);
     camera.aspect = w / h;
+    camera.fov = w < h ? config.fovPortrait : config.fov;
     camera.updateProjectionMatrix();
   }
   window.addEventListener("resize", resize);

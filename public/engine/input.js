@@ -4,12 +4,14 @@ const KEYS = {
   KeyW: "up", ArrowUp: "up", KeyS: "down", ArrowDown: "down",
   KeyA: "left", ArrowLeft: "left", KeyD: "right", ArrowRight: "right",
 };
-const STICK_RADIUS = 48;
 
 // input.move: x (right) and y (forward) from -1 to 1. input.yaw / input.pitch: camera orbit.
-// input.takeJump() is true once per jump press.
+// input.takeJump() is true once per jump press; input.jumpHeld stays true while it is held.
 export function createInput(canvas) {
-  const input = { move: { x: 0, y: 0 }, yaw: 0, pitch: 0.35, takeJump, onPause: () => {} };
+  const input = {
+    move: { x: 0, y: 0 }, yaw: 0, pitch: 0.36, jumpHeld: false,
+    takeJump, onPause: () => {}, onMute: () => {},
+  };
   const down = new Set();
   let jumpQueued = false;
   let stick = { x: 0, y: 0 };
@@ -19,14 +21,24 @@ export function createInput(canvas) {
     jumpQueued = false;
     return j;
   }
+  function pressJump(held) {
+    if (held && !input.jumpHeld) jumpQueued = true;
+    input.jumpHeld = held;
+  }
 
   addEventListener("keydown", (e) => {
-    if (e.code === "Space") { jumpQueued = true; e.preventDefault(); }
+    if (e.target.closest?.("button") && (e.code === "Space" || e.code === "Enter")) return; // let buttons work
+    if (e.code === "Space") { pressJump(true); e.preventDefault(); }
+    else if (e.repeat) return;
     else if (e.code === "Escape" || e.code === "KeyP") input.onPause();
+    else if (e.code === "KeyM") input.onMute();
     else if (KEYS[e.code]) { down.add(KEYS[e.code]); e.preventDefault(); }
   });
-  addEventListener("keyup", (e) => down.delete(KEYS[e.code]));
-  addEventListener("blur", () => down.clear());
+  addEventListener("keyup", (e) => {
+    if (e.code === "Space") pressJump(false);
+    down.delete(KEYS[e.code]);
+  });
+  addEventListener("blur", () => { down.clear(); pressJump(false); });
 
   // Drag on the canvas to orbit the camera (mouse, pen or finger).
   let drag = null;
@@ -45,20 +57,24 @@ export function createInput(canvas) {
   canvas.addEventListener("pointerup", endDrag);
   canvas.addEventListener("pointercancel", endDrag);
 
-  // Touch controls: only shown on devices whose main pointer is a finger.
-  const touch = document.getElementById("touch");
-  touch.hidden = !matchMedia("(pointer: coarse)").matches;
+  // Touch controls: shown on devices whose main pointer is a finger, or as soon as a finger is used.
   const stickEl = document.getElementById("stick");
   const knob = document.getElementById("knob");
+  const jumpBtn = document.getElementById("jump-btn");
   let stickId = null;
+
+  const useTouch = () => document.documentElement.classList.add("touch");
+  if (matchMedia("(pointer: coarse)").matches) useTouch();
+  addEventListener("touchstart", useTouch, { once: true, passive: true });
 
   function moveStick(e) {
     const r = stickEl.getBoundingClientRect();
+    const reach = r.width / 2 - knob.offsetWidth / 4;
     let dx = e.clientX - (r.left + r.width / 2);
     let dy = e.clientY - (r.top + r.height / 2);
     const len = Math.hypot(dx, dy);
-    if (len > STICK_RADIUS) { dx = (dx / len) * STICK_RADIUS; dy = (dy / len) * STICK_RADIUS; }
-    stick = { x: dx / STICK_RADIUS, y: -dy / STICK_RADIUS };
+    if (len > reach) { dx = (dx / len) * reach; dy = (dy / len) * reach; }
+    stick = { x: dx / reach, y: -dy / reach };
     knob.style.transform = `translate(${dx}px, ${dy}px)`;
   }
   function resetStick() {
@@ -74,7 +90,9 @@ export function createInput(canvas) {
   stickEl.addEventListener("pointermove", (e) => { if (e.pointerId === stickId) moveStick(e); });
   stickEl.addEventListener("pointerup", resetStick);
   stickEl.addEventListener("pointercancel", resetStick);
-  document.getElementById("jump-btn").addEventListener("pointerdown", () => (jumpQueued = true));
+  jumpBtn.addEventListener("pointerdown", (e) => { jumpBtn.setPointerCapture(e.pointerId); pressJump(true); });
+  jumpBtn.addEventListener("pointerup", () => pressJump(false));
+  jumpBtn.addEventListener("pointercancel", () => pressJump(false));
 
   // Call once per frame to merge keyboard and stick into input.move.
   input.update = () => {

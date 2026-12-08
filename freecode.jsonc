@@ -3,7 +3,7 @@
     "slug": "browser-game-3d",
     "title": "Browser Game 3D",
     "kind": "3D game or scene with three.js",
-    "description": "Choose for a 3D browser game, world or interactive scene. three.js setup, lights, third-person player with keyboard and touch controls, collisions, HUD.",
+    "description": "Choose for a 3D browser game, world or interactive scene. Stylised three.js starter: sky, lighting, third-person player, touch controls, collisions, sounds, HUD.",
     "tags": ["Games", "3D", "three.js"]
   },
   "workspace": { "runtime": "worker" }
